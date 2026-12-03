@@ -1,4 +1,5 @@
 <resources>
+    <dimen name="statistics_branch_center_offset">100dp</dimen>
     <dimen name="text_size_XS">14sp</dimen>
     <dimen name="text_size_S">16sp</dimen>
     <dimen name="text_size_M">18sp</dimen>

@@ -14,6 +14,10 @@ import com.example.sumdays.customize.CompleteFox
 import com.example.sumdays.customize.FoxAdapter
 import com.example.sumdays.customize.FoxBitmapRenderer
 import com.example.sumdays.customize.FoxPrefs
+import com.example.sumdays.customize.CustomizationRepository
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import com.example.sumdays.customize.ThemeAdapter
 import com.example.sumdays.shop.AllThemeMap
 import com.example.sumdays.shop.OwnedPrefs
@@ -50,6 +54,21 @@ class CustomizeActivity : AppCompatActivity() {
     private val foxList = mutableListOf<CompleteFox>()
 
     private var selectedTheme: Theme? = null
+    private var savingCustomization = false
+
+    private fun saveCustomization(action: suspend CustomizationRepository.() -> Unit, onSaved: () -> Unit) {
+        if (savingCustomization || !inventoryOwner.requireCurrent(this)) return
+        savingCustomization = true
+        lifecycleScope.launch {
+            try {
+                CustomizationRepository(this@CustomizeActivity).action()
+                if (inventoryOwner.requireCurrent(this@CustomizeActivity)) onSaved()
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) {
+                Toast.makeText(this@CustomizeActivity, error.message ?: "꾸미기 저장에 실패했습니다.", Toast.LENGTH_LONG).show()
+            } finally { savingCustomization = false }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         inventoryOwner = InventoryOwner(savedInstanceState)
@@ -178,18 +197,11 @@ class CustomizeActivity : AppCompatActivity() {
             onClick = { theme ->
                 if (!inventoryOwner.requireCurrent(this)) return@ThemeAdapter
 
-                ThemePrefs.saveTheme(
-                    this,
-                    theme.id
-                )
-
-                themeAdapter.setAppliedTheme(
-                    theme.id
-                )
-
-                selectedTheme = theme
-
-                updatePreviewTheme(theme)
+                saveCustomization({ selectTheme(theme.id) }) {
+                    themeAdapter.setAppliedTheme(theme.id)
+                    selectedTheme = theme
+                    updatePreviewTheme(theme)
+                }
             }
         )
 
@@ -211,28 +223,11 @@ class CustomizeActivity : AppCompatActivity() {
             onClick = { fox ->
                 if (!inventoryOwner.requireCurrent(this)) return@FoxAdapter
 
-                ThemePrefs.saveFoxItem(
-                    this,
-                    fox.id
-                )
-
-                val bitmap =
-                    FoxBitmapRenderer.createPreview(
-                        this,
-                        fox
-                    )
-
-                if (bitmap != null) {
+                saveCustomization({ selectFox(fox.id) }) {
+                    val bitmap = FoxBitmapRenderer.createPreview(this, fox)
                     FoxBitmapRenderer.displayPreview(imgPreview, bitmap, fox)
-                } else {
-                    imgPreview.setImageResource(
-                        fox.previewImage
-                    )
+                    foxAdapter.setAppliedFox(fox.id)
                 }
-
-                foxAdapter.setAppliedFox(
-                    fox.id
-                )
             },
 
             onDelete = { fox ->
@@ -271,56 +266,15 @@ class CustomizeActivity : AppCompatActivity() {
     ) {
         if (!inventoryOwner.requireCurrent(this)) return
 
-        // 현재 적용 중인 여우라면 기본 여우로 변경
-        if (ThemePrefs.getFoxItem(this) == fox.id) {
-
-            // 기본 여우 ID가 1이라는 현재 구조 기준
-            ThemePrefs.saveFoxItem(
-                this,
-                1
-            )
-        }
-
-        // 저장 데이터에서 삭제
-        FoxPrefs.delete(
-            this,
-            fox.id
-        )
-
-        // 현재 리스트에서도 삭제
-        foxList.removeAll {
-            it.id == fox.id
-        }
-
-        // RecyclerView 갱신
-        foxAdapter.notifyDataSetChanged()
-
-        // 삭제된 여우가 현재 미리보기였다면 기본 여우 표시
-        val currentFox = foxList.firstOrNull {
-            it.id == ThemePrefs.getFoxItem(this)
-        }
-
-        if (currentFox != null) {
-
-            val bitmap =
-                FoxBitmapRenderer.createPreview(
-                    this,
-                    currentFox
-                )
-
-            if (bitmap != null) {
+        saveCustomization({ deleteFox(fox.id) }) {
+            foxList.clear()
+            foxList.addAll(AllFoxMap.allFoxMap.values)
+            foxAdapter.setAppliedFox(ThemePrefs.getFoxItem(this))
+            val currentFox = foxList.firstOrNull { it.id == ThemePrefs.getFoxItem(this) }
+            if (currentFox != null) {
+                val bitmap = FoxBitmapRenderer.createPreview(this, currentFox)
                 FoxBitmapRenderer.displayPreview(imgPreview, bitmap, currentFox)
-            } else {
-                imgPreview.setImageResource(
-                    currentFox.previewImage
-                )
             }
-
-        } else {
-
-            imgPreview.setImageResource(
-                R.drawable.dailyread_fox_face_level_3
-            )
         }
     }
 

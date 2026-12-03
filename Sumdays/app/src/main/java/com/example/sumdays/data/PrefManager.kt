@@ -7,6 +7,8 @@ import androidx.core.content.edit
 import com.example.sumdays.reminder.ReminderPrefs
 import com.example.sumdays.settings.prefs.DiaryPermissionPrefs
 import com.example.sumdays.settings.prefs.LabsPrefs
+import com.example.sumdays.customize.CustomizationRepository
+import com.example.sumdays.alchemy.AlchemySelectionManager
 
 object PrefManager {
     fun resetLocalPrefs(context: Context) {
@@ -16,17 +18,8 @@ object PrefManager {
         DiaryPermissionPrefs.clear(context)
     }
     fun resetServerPrefs(context: Context) {
-        // 서버 전용 Pref만 기본값으로 초기화
-        val prefNames = listOf(
-            null
-        )
-
-        prefNames.forEach { name ->
-            context.getSharedPreferences(name, Context.MODE_PRIVATE)
-                .edit() {
-                    clear()
-                }
-        }
+        CustomizationRepository.clearCache(context)
+        AlchemySelectionManager.clear(context)
     }
     fun initServerPrefs(context: Context, prefPayload : PreferencesPayload?) {
         // 서버 전용 pref - server에서 data 가져와서 초기화

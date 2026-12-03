@@ -1,5 +1,7 @@
 -- 🧹 기존 테이블 전부 삭제 (외래키 무시)
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS completed_foxes;
+DROP TABLE IF EXISTS user_customization;
 DROP TABLE IF EXISTS diary_stickers;
 DROP TABLE IF EXISTS google_play_rtdn_messages;
 DROP TABLE IF EXISTS user_merge_passes;
@@ -257,6 +259,26 @@ CREATE TABLE inventory_consumptions (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, request_id),
   CONSTRAINT fk_inventory_consumption_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE user_customization (
+  user_id INT NOT NULL PRIMARY KEY,
+  selected_theme_id INT NOT NULL DEFAULT 1,
+  selected_fox_id INT NOT NULL DEFAULT 1,
+  next_fox_id INT NOT NULL DEFAULT 3,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE completed_foxes (
+  user_id INT NOT NULL,
+  fox_id INT NOT NULL,
+  recipe JSON NOT NULL,
+  creation_request_id VARCHAR(80) NULL,
+  deleted TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, fox_id),
+  UNIQUE KEY unique_fox_creation (user_id, creation_request_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- 여우구슬: 매일 무료분, 포인트 횟수권, 무제한 패스를 함께 관리한다.

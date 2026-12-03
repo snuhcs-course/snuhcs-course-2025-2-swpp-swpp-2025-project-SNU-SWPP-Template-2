@@ -41,7 +41,9 @@ class DiaryStickerController(
 ) : DefaultLifecycleObserver {
     private val actor = SessionManager.getUserId()
     private val inventory = StickerInventoryStore(activity)
-    private val repository = if (actor > 0) {
+    private val repository = if (actor < 0) {
+        StickerRepository(inventory, GuestStickerRemote(activity)) { inventoryOwner.isCurrent }
+    } else if (actor > 0) {
         (remote ?: SessionManager.getToken()?.let(::RetrofitStickerRemote))?.let {
             StickerRepository(inventory, it) { inventoryOwner.isCurrent }
         }

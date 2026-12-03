@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.sumdays.auth.SessionManager
 import com.example.sumdays.data.AppDatabase
 import com.example.sumdays.shop.PointPrefs
+import com.example.sumdays.shop.GuestShopStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -83,6 +84,7 @@ class LocalMissionRepository(
     private val database: AppDatabase = AppDatabase.getDatabase(context),
 ) : MissionRepository {
     private val appContext = context.applicationContext
+    private val ownerId = SessionManager.getUserId()
     private val claimMutex = Mutex()
 
     override suspend fun getMissions(): List<Mission> {
@@ -146,10 +148,12 @@ class LocalMissionRepository(
     }
 
     override suspend fun claimReward(missionCode: String): Int? = claimMutex.withLock {
+        check(SessionManager.getUserId() == ownerId) { "계정이 변경되었습니다." }
         val mission = getMissions().firstOrNull {
             it.definition.code == missionCode
         } ?: return@withLock null
 
+        check(SessionManager.getUserId() == ownerId) { "계정이 변경되었습니다." }
         if (mission.status != MissionStatus.CLAIMABLE) return@withLock null
 
         if (missionCode == MissionCode.WEEKLY_SUMMARY_REWARD) {
@@ -162,8 +166,7 @@ class LocalMissionRepository(
             MissionStatePrefs.markClaimed(appContext, mission.definition, today, weekStart)
         }
 
-        val currentPoint = PointPrefs.getPoint(appContext)
-        PointPrefs.savePoint(appContext, currentPoint + mission.definition.rewardPoints)
+        addPoints(mission.definition.rewardPoints)
         mission.definition.rewardPoints
     }
 
@@ -174,6 +177,7 @@ class LocalMissionRepository(
     )
 
     override suspend fun claimAdReward(rewardId: String): AdRewardResult = claimMutex.withLock {
+        check(SessionManager.getUserId() == ownerId) { "계정이 변경되었습니다." }
         val state = getAdRewardState()
         if (MissionEventPrefs.isAdRewardProcessed(appContext, rewardId)) {
             return@withLock AdRewardResult.Granted(
@@ -186,14 +190,19 @@ class LocalMissionRepository(
 
         val watchedCount = MissionEventPrefs.incrementAdViewCount(appContext, koreaToday())
         MissionEventPrefs.markAdRewardProcessed(appContext, rewardId)
-        val currentPoint = PointPrefs.getPoint(appContext)
-        PointPrefs.savePoint(appContext, currentPoint + state.rewardPoints)
+        addPoints(state.rewardPoints)
 
         AdRewardResult.Granted(
             rewardPoints = state.rewardPoints,
             watchedCount = watchedCount,
             dailyLimit = state.dailyLimit,
         )
+    }
+
+    private suspend fun addPoints(amount: Int) = withContext(Dispatchers.Main.immediate) {
+        check(SessionManager.getUserId() == ownerId) { "계정이 변경되었습니다." }
+        if (ownerId < 0) GuestShopStore(appContext).recover()
+        PointPrefs.savePoint(appContext, Math.addExact(PointPrefs.getPoint(appContext), amount))
     }
 
     private fun longestConsecutiveDays(dates: List<LocalDate>): Int {

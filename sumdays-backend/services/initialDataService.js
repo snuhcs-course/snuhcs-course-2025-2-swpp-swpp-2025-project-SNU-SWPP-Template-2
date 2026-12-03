@@ -1,6 +1,7 @@
 
 const { pool } = require('../db/db');
 const { buildProfilePayload } = require('../dto/profilePayload');
+const customization = require('./customizationService').createCustomizationService(pool);
 
 async function getInitialData(userId) {
     const [
@@ -8,7 +9,8 @@ async function getInitialData(userId) {
         [dailyEntry],
         [weekSummary],
         [userStyle],
-        [userProfile]
+        [userProfile],
+        appearance
     ] = await Promise.all([
         pool.query('SELECT * FROM memo WHERE user_id = ?', [userId]),
         pool.query('SELECT * FROM daily_entry WHERE user_id = ?', [userId]),
@@ -24,7 +26,8 @@ async function getInitialData(userId) {
                 avatar_accessory_id
             FROM users
             WHERE id = ?
-        `, [userId])
+        `, [userId]),
+        customization.get(userId)
     ]);
 
     const profile = userProfile[0]
@@ -37,7 +40,8 @@ async function getInitialData(userId) {
         weekSummary,
         userStyle,
         prefs: {
-            profile
+            profile,
+            customization: appearance
         }
     };
 }

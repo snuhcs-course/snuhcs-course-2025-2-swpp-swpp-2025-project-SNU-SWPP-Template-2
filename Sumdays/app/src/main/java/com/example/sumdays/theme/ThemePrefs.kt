@@ -11,6 +11,16 @@ object ThemePrefs {
     private const val PREF_FOX = "fox_settings"
     private const val KEY_FOX = "selected_fox"
 
+    fun restore(context: Context, themeId: Int, foxId: Int) {
+        check(AccountStorage.preferences(context, PREF_THEME).edit().putInt(KEY_THEME, themeId).commit())
+        check(AccountStorage.preferences(context, PREF_FOX).edit().putInt(KEY_FOX, foxId).commit())
+    }
+
+    fun clear(context: Context) {
+        AccountStorage.preferences(context, PREF_THEME).edit().clear().commit()
+        AccountStorage.preferences(context, PREF_FOX).edit().clear().commit()
+    }
+
     fun saveTheme(context: Context, themeId: Int) {
         val prefs = AccountStorage.preferences(context, PREF_THEME)
 

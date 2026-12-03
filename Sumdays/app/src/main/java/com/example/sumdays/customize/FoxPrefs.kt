@@ -177,6 +177,24 @@ object FoxPrefs {
         saveAll(context, durable)
     }
 
+    /** Replace only after a successful server read/write; never upload device PNG paths. */
+    fun replaceFromServer(context: Context, foxes: List<CompleteFox>) {
+        ensureLoaded(context)
+        val previous = AllFoxMap.allFoxMap.toMap()
+        AllFoxMap.allFoxMap.clear()
+        AllFoxMap.allFoxMap.putAll(foxes.associateBy { it.id })
+        try {
+            saveAll(context, durable = true)
+        } catch (error: Exception) {
+            AllFoxMap.allFoxMap.clear()
+            AllFoxMap.allFoxMap.putAll(previous)
+            throw error
+        }
+        previous.values.filter { it.id !in AllFoxMap.allFoxMap }.forEach { fox ->
+            fox.previewPath?.let { FoxBitmapRenderer.deletePreview(context, it) }
+        }
+    }
+
     fun delete(
         context: Context,
         foxId: Int

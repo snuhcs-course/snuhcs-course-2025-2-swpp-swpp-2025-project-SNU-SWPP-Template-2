@@ -11,12 +11,18 @@ import com.example.sumdays.auth.InventoryOwner
 import com.example.sumdays.databinding.ActivityThemeSettingsBinding
 import com.example.sumdays.theme.ThemePrefs
 import com.example.sumdays.theme.ThemeRepository
+import com.example.sumdays.customize.CustomizationRepository
+import androidx.lifecycle.lifecycleScope
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 class ThemeSettingsActivity : AppCompatActivity() {
     private lateinit var inventoryOwner: InventoryOwner
 
     private lateinit var binding: ActivityThemeSettingsBinding
     private lateinit var adapter: ThemeAdapter
+    private var savingTheme = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         inventoryOwner = InventoryOwner(savedInstanceState)
@@ -114,16 +120,21 @@ class ThemeSettingsActivity : AppCompatActivity() {
             onClick = { theme ->
                 if (!inventoryOwner.requireCurrent(this)) return@ThemeAdapter
 
-                ThemePrefs.saveTheme(
-                    this,
-                    theme.id
-                )
-
-                adapter.setAppliedTheme(
-                    theme.id
-                )
-
-                applyThemeModeSettings()
+                if (!savingTheme) {
+                    savingTheme = true
+                    lifecycleScope.launch {
+                        try {
+                            CustomizationRepository(this@ThemeSettingsActivity).selectTheme(theme.id)
+                            if (inventoryOwner.requireCurrent(this@ThemeSettingsActivity)) {
+                                adapter.setAppliedTheme(theme.id)
+                                applyThemeModeSettings()
+                            }
+                        } catch (error: CancellationException) { throw error }
+                        catch (error: Exception) {
+                            Toast.makeText(this@ThemeSettingsActivity, error.message ?: "테마 저장에 실패했습니다.", Toast.LENGTH_LONG).show()
+                        } finally { savingTheme = false }
+                    }
+                }
             }
         )
 

@@ -156,7 +156,7 @@ class NetworkMissionRepository(context: Context) : MissionRepository {
 
 object MissionRepositoryFactory {
     fun create(context: Context): MissionRepository =
-        if (MissionConfig.USE_SERVER_MISSIONS) {
+        if (MissionConfig.USE_SERVER_MISSIONS && SessionManager.getUserId() >= 0) {
             NetworkMissionRepository(context)
         } else {
             LocalMissionRepository(context)

@@ -49,8 +49,27 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Streaming
+import retrofit2.http.DELETE
+import retrofit2.http.PATCH
+import retrofit2.http.Path
+import com.example.sumdays.customize.*
 
 interface ApiService {
+    @GET("/api/customization")
+    suspend fun getCustomization(@Header("Authorization") token: String): Response<MissionApiResponse<CustomizationState>>
+
+    @POST("/api/customization/bootstrap")
+    suspend fun importCustomization(@Header("Authorization") token: String, @Body request: ImportCustomization): Response<MissionApiResponse<CustomizationState>>
+
+    @POST("/api/customization/foxes")
+    suspend fun createSavedFox(@Header("Authorization") token: String, @Body request: CreateSavedFox): Response<MissionApiResponse<CreatedSavedFox>>
+
+    @DELETE("/api/customization/foxes/{foxId}")
+    suspend fun deleteSavedFox(@Header("Authorization") token: String, @Path("foxId") foxId: Int): Response<MissionApiResponse<CustomizationState>>
+
+    @PATCH("/api/customization/selection")
+    suspend fun selectCustomization(@Header("Authorization") token: String, @Body request: SelectCustomization): Response<MissionApiResponse<CustomizationState>>
+
     @POST("/api/missions/shop/consume")
     suspend fun consumeShopItems(
         @Header("Authorization") token: String,

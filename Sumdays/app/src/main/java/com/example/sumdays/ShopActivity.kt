@@ -37,6 +37,8 @@ import com.example.sumdays.shop.StickerPrefs
 import com.example.sumdays.shop.StickerShopItem
 import com.example.sumdays.shop.ThemeShopItem
 import com.example.sumdays.theme.ThemePrefs
+import com.example.sumdays.customize.CustomizationRepository
+import kotlinx.coroutines.CancellationException
 import com.example.sumdays.theme.ThemeRepository
 import com.example.sumdays.ui.component.NavBarController
 import com.example.sumdays.ui.component.NavSource
@@ -79,7 +81,8 @@ class ShopActivity : AppCompatActivity() {
     private lateinit var mergeMarbleRepository: MergeMarbleRepository
     private lateinit var mergePassBilling: GooglePlayMergePassBillingManager
     private var purchaseInProgress = false
-    private var shopDataReady = !MissionConfig.USE_SERVER_MISSIONS
+    private var applyingItem = false
+    private var shopDataReady = SessionManager.getUserId() < 0 || !MissionConfig.USE_SERVER_MISSIONS
     private var ticketState: MergeMarbleState? = null
     private val pendingPassTokens = mutableSetOf<String>()
     private var selectedItemCategory: ItemCategory? = null
@@ -278,7 +281,7 @@ class ShopActivity : AppCompatActivity() {
             sticker.copy(
                 price = product?.price ?: sticker.price,
                 isOwned = StickerPrefs.getCount(this, sticker.id) > 0,
-                purchaseEnabled = product != null || !MissionConfig.USE_SERVER_MISSIONS,
+                purchaseEnabled = product != null || SessionManager.getUserId() < 0 || !MissionConfig.USE_SERVER_MISSIONS,
             )
         })
 
@@ -300,6 +303,10 @@ class ShopActivity : AppCompatActivity() {
         }
 
         chipMergeTicket.setOnClickListener {
+            if (SessionManager.getUserId() < 0) {
+                Toast.makeText(this, "합치기 이용권은 로그인 후 이용할 수 있어요.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             filterItems("merge_ticket")
         }
         val group = findViewById<ChipGroup>(R.id.shopItemCategories)
@@ -393,22 +400,22 @@ class ShopActivity : AppCompatActivity() {
     }
 
     private fun applyItem(item: ShopItem) {
-        if (!inventoryOwner.requireCurrent(this)) return
-
-        when (item) {
-
-            is ThemeShopItem -> {
-                ThemePrefs.saveTheme(this, item.id)
-                Toast.makeText(this, "${item.name} 적용", Toast.LENGTH_SHORT).show()
-            }
-
-            is FoxShopItem -> {
-                ThemePrefs.saveFoxItem(this, item.id)
-                Toast.makeText(this, "${item.name} 적용", Toast.LENGTH_SHORT).show()
-            }
+        if (!inventoryOwner.requireCurrent(this) || applyingItem) return
+        // Shop fox items are materials, not IDs of completed foxes.
+        if (item !is ThemeShopItem) return
+        applyingItem = true
+        lifecycleScope.launch {
+            try {
+                CustomizationRepository(this@ShopActivity).selectTheme(item.id)
+                if (inventoryOwner.requireCurrent(this@ShopActivity)) {
+                    Toast.makeText(this@ShopActivity, "${item.name} 적용", Toast.LENGTH_SHORT).show()
+                    shopAdapter.notifyDataSetChanged()
+                }
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) {
+                Toast.makeText(this@ShopActivity, error.message ?: "테마 저장에 실패했습니다.", Toast.LENGTH_LONG).show()
+            } finally { applyingItem = false }
         }
-
-        shopAdapter.notifyDataSetChanged()
     }
 
     private fun tryPurchaseItem(item: ShopItem){
@@ -445,6 +452,7 @@ class ShopActivity : AppCompatActivity() {
                         Toast.makeText(this@ShopActivity, message, Toast.LENGTH_SHORT).show()
                     }
                 }
+            } catch (error: CancellationException) { throw error
             } catch (_: Exception) {
                 Toast.makeText(
                     this@ShopActivity,
@@ -529,6 +537,24 @@ class ShopActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!inventoryOwner.requireCurrent(this)) return
+        if (SessionManager.getUserId() < 0) {
+            lifecycleScope.launch {
+                try {
+                    val catalog = pointWalletRepository.refreshShopCatalog()
+                    if (!inventoryOwner.requireCurrent(this@ShopActivity)) return@launch
+                    currentPoint = PointPrefs.getPoint(this@ShopActivity)
+                    loadItems(catalog?.products)
+                    filterItems(selectedCategory.takeUnless { it == CATEGORY_MERGE_TICKET } ?: "theme")
+                    shopDataReady = true
+                    updatePointUI()
+                } catch (error: CancellationException) { throw error
+                } catch (error: Exception) {
+                    shopDataReady = false
+                    Toast.makeText(this@ShopActivity, error.message ?: "비회원 보관함을 불러오지 못했습니다.", Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
         if (::mergePassBilling.isInitialized) mergePassBilling.refreshPurchases()
         if (::tvCurrencyValue.isInitialized) {
             currentPoint = PointPrefs.getPoint(this)

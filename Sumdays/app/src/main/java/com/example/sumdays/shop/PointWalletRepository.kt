@@ -5,6 +5,7 @@ import com.example.sumdays.ShopItem
 import com.example.sumdays.auth.SessionManager
 import com.example.sumdays.auth.AccountStorage
 import com.example.sumdays.stickers.StickerInventoryStore
+import com.example.sumdays.stickers.GuestStickerRemote
 import com.example.sumdays.stickers.RetrofitStickerRemote
 import com.example.sumdays.stickers.recoverPendingStickers
 import com.example.sumdays.mission.LegacyPointBalanceRequest
@@ -16,6 +17,8 @@ import com.example.sumdays.network.ApiClient
 import com.example.sumdays.network.apiService.ApiService
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface ShopPurchaseResult {
     data class Purchased(
@@ -31,6 +34,10 @@ class PointWalletRepository(context: Context, private val api: ApiService = ApiC
     private val operationMutex = StickerInventoryStore.operationMutex
 
     suspend fun refreshBalance(): Int = operationMutex.withLock {
+        if (SessionManager.getUserId() < 0) {
+            recoverGuest()
+            return@withLock PointPrefs.getPoint(appContext, -1)
+        }
         if (!MissionConfig.USE_SERVER_MISSIONS) return@withLock PointPrefs.getPoint(appContext)
         val session = requireSession()
         recoverStickerPlacements(session)
@@ -45,6 +52,10 @@ class PointWalletRepository(context: Context, private val api: ApiService = ApiC
     }
 
     suspend fun refreshShopCatalog(): ShopCatalogResponse? = operationMutex.withLock {
+        if (SessionManager.getUserId() < 0) {
+            recoverGuest()
+            return@withLock GuestShopStore(appContext).catalog()
+        }
         if (!MissionConfig.USE_SERVER_MISSIONS) return@withLock null
         val session = requireSession()
         recoverStickerPlacements(session)
@@ -59,6 +70,15 @@ class PointWalletRepository(context: Context, private val api: ApiService = ApiC
     }
 
     suspend fun purchase(item: ShopItem): ShopPurchaseResult = operationMutex.withLock {
+        if (SessionManager.getUserId() < 0) {
+            recoverPendingStickers(StickerInventoryStore(appContext, "guest"), GuestStickerRemote(appContext)) {
+                SessionManager.getUserId() < 0
+            }
+            return@withLock withContext(Dispatchers.Main.immediate) {
+                check(SessionManager.getUserId() < 0) { "계정이 변경되었습니다." }
+                GuestShopStore(appContext).purchase(item)
+            }
+        }
         if (!MissionConfig.USE_SERVER_MISSIONS) {
             val current = PointPrefs.getPoint(appContext)
             if (current < item.price) {
@@ -106,6 +126,16 @@ class PointWalletRepository(context: Context, private val api: ApiService = ApiC
         )
         PendingShopPurchaseStore.save(appContext, session.userId, pending)
         submitPurchase(session, pending)
+    }
+
+    private suspend fun recoverGuest() {
+        recoverPendingStickers(StickerInventoryStore(appContext, "guest"), GuestStickerRemote(appContext)) {
+            SessionManager.getUserId() < 0
+        }
+        withContext(Dispatchers.Main.immediate) {
+            check(SessionManager.getUserId() < 0) { "계정이 변경되었습니다." }
+            GuestShopStore(appContext).recover()
+        }
     }
 
     private suspend fun submitPurchase(

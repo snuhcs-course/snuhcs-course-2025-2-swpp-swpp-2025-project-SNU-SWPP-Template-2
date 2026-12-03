@@ -2,11 +2,13 @@ package com.example.sumdays.data.sync
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import com.example.sumdays.customize.CustomizationState
 
 
 @Parcelize
 data class PreferencesPayload(
-    val profile : ProfilePayload? = null
+    val profile : ProfilePayload? = null,
+    val customization: CustomizationState? = null,
 ) : Parcelable
 
 @Parcelize

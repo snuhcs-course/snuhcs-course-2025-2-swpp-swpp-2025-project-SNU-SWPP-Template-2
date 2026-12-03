@@ -8,6 +8,8 @@
     "test": "jest",
     "test:stickers": "jest --config jest.stickers.config.js --runInBand",
     "migrate:stickers": "node db/stickerSchema.js",
+    "migrate:customization": "node db/customizationSchema.js",
+    "test:customization": "jest --config jest.customization.config.js --runInBand",
     "migrate:economy": "node db/economySchema.js",
     "migrate:sticker-products": "node db/economySchema.js --stickers-only",
     "test:migrations": "node --test tests/economySchema.test.cjs",

@@ -31,6 +31,7 @@ router.use('/db/daily/photos', photosRoutes);
 router.use('/friend', requireLogin);
 router.use('/friend', friendRoutes);
 router.use('/stickers', requireLogin, require('./stickers'));
+router.use('/customization', requireLogin, require('./customization'));
 
 router.use('/missions', requireLogin);
 router.use('/missions', missionRoutes);

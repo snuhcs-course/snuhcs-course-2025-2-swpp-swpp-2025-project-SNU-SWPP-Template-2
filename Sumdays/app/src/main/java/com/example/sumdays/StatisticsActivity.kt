@@ -4,7 +4,6 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -349,11 +348,15 @@ class StatisticsActivity : AppCompatActivity() {
             // isOnlyBranch: 데이터가 없는 단순 가지
             val isOnlyBranch = !hasData
 
-            val leafLP = holder.buttonWeeklyStats.layoutParams as FrameLayout.LayoutParams
-            val foxLP = holder.foxOnBranchImage.layoutParams as FrameLayout.LayoutParams
-
             val isLeft = (leafIndex % 2 == 0)
             val isGrapeRow = (leafIndex % 5 == 0)
+
+            // 화면 가장자리가 아닌 중앙 줄기를 기준으로 고정 dp만큼 이동한다.
+            val branchOffset = holder.itemView.resources
+                .getDimension(R.dimen.statistics_branch_center_offset) * (if (isLeft) -1f else 1f)
+            holder.buttonWeeklyStats.translationX = branchOffset
+            holder.foxOnBranchImage.translationX = branchOffset
+            holder.leafStartDateText.translationX = branchOffset
 
             // 인덱스 설정 (나뭇잎 위)
             holder.leafIndexText.text = leafIndex.toString()
@@ -375,17 +378,11 @@ class StatisticsActivity : AppCompatActivity() {
                 holder.foxOnBranchImage.visibility = View.GONE
             }
 
-            val indexLP = holder.leafIndexText.layoutParams as FrameLayout.LayoutParams
             val dateLP = holder.leafStartDateText.layoutParams as FrameLayout.LayoutParams
-
-            indexLP.gravity = Gravity.CENTER_HORIZONTAL
-            indexLP.leftMargin = 0
-            indexLP.rightMargin = 0
+            dateLP.topMargin = holder.dp(if (isGrapeRow) 110 else 65)
+            holder.leafStartDateText.layoutParams = dateLP
 
             if (isLeft) {
-                leafLP.gravity = Gravity.START
-                foxLP.gravity = Gravity.START
-                dateLP.gravity = Gravity.START
                 if (isOnlyBranch){
                     if (isGrapeRow){
                         holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_grape_with_branch_left)
@@ -403,22 +400,13 @@ class StatisticsActivity : AppCompatActivity() {
                 else if (isGrapeRow) {
                     holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_grape_with_branch_left)
                     holder.buttonWeeklyStats.isEnabled = true
-
-                    dateLP.topMargin = holder.dp(110)
-                    dateLP.leftMargin = holder.dp(40)
                 }
                 else {
                     holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_leaf_left)
                     holder.buttonWeeklyStats.isEnabled = true
-
-                    dateLP.topMargin = holder.dp(65)
-                    dateLP.leftMargin = holder.dp(40)
                 }
             }
             else { // isRight
-                leafLP.gravity = Gravity.END
-                foxLP.gravity = Gravity.END
-                dateLP.gravity = Gravity.END
                 if (isOnlyBranch){
                     if (isGrapeRow){
                         holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_grape_with_branch_right)
@@ -436,21 +424,12 @@ class StatisticsActivity : AppCompatActivity() {
                 else if (isGrapeRow) {
                     holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_grape_with_branch_right)
                     holder.buttonWeeklyStats.isEnabled = true
-
-                    dateLP.topMargin = holder.dp(110)
-                    dateLP.rightMargin = holder.dp(40)
                 }
                 else {
                     holder.buttonWeeklyStats.setImageResource(R.drawable.statistics_leaf_right)
                     holder.buttonWeeklyStats.isEnabled = true
-
-                    dateLP.topMargin = holder.dp(65)
-                    dateLP.rightMargin = holder.dp(40)
                 }
             }
-            holder.buttonWeeklyStats.layoutParams = leafLP
-            holder.foxOnBranchImage.layoutParams = foxLP
-
             // 버튼 클릭 리스너 업데이트 (데이터가 있을 때만 호출)
             if (hasData && weekSummary != null) {
                 holder.buttonWeeklyStats.setOnClickListener {

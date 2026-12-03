@@ -15,7 +15,6 @@ import com.bumptech.glide.Glide
 import com.example.sumdays.R
 import com.example.sumdays.data.userInfo.UserInfoRepository
 import com.example.sumdays.databinding.ActivityProfileEditBinding
-import com.example.sumdays.image.uploadProfileImageToServer
 import com.example.sumdays.data.userInfo.prefs.ProfileImagePrefs
 import com.example.sumdays.settings.profileimage.CategoryAdapter
 import com.example.sumdays.settings.profileimage.ProfileImageCategory
@@ -25,7 +24,6 @@ import com.example.sumdays.settings.profileimage.ProfileMode
 import com.yalantis.ucrop.UCrop
 import kotlinx.coroutines.launch
 import java.io.File
-import com.example.sumdays.image.uploadProfileAvatarToServer
 
 class EditProfileActivity : AppCompatActivity() {
 

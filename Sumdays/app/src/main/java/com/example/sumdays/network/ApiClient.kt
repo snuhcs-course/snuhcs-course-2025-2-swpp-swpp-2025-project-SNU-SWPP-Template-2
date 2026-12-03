@@ -12,7 +12,7 @@ import com.example.sumdays.network.apiService.SocialApiService
 
 object ApiClient {
     // const val BASE_URL = "http://ec2-13-125-101-143.ap-northeast-2.compute.amazonaws.com:3000/"
-    const val BASE_URL = "http://172.30.1.71:3000/"
+    const val BASE_URL = "http://10.0.2.2:3000/"
 
     // OkHttp 로깅 + 타임아웃 설정
     private val logging = HttpLoggingInterceptor().apply {
@@ -57,10 +57,13 @@ object ApiClient {
     val api: ApiService by lazy {
         retrofit.create(ApiService::class.java)
     }
-    val userInfoApi: UserInfoApi =
-        retrofit.create(UserInfoApi::class.java)
+
     val socialApi: SocialApiService by lazy {
         retrofit.create(SocialApiService::class.java)
+    }
+
+    val userInfoApi: UserInfoApi by lazy {
+        retrofit.create(UserInfoApi::class.java)
     }
 
     val stickerApi: com.example.sumdays.stickers.StickerApi by lazy {

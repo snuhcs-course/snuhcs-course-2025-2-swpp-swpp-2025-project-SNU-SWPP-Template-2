@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.util.Log
+import com.example.sumdays.customize.CustomizationRepository
 
 class LoginDataInitializer(
     context: Context
@@ -26,6 +27,10 @@ class LoginDataInitializer(
     ) = withContext(Dispatchers.IO) {
 
         val db = AppDatabase.getDatabase(appContext)
+
+        // Import legacy local foxes once, then restore server-owned preferences.
+        // Complete this before resetting preferences or marking login initialized.
+        CustomizationRepository(appContext).initialize(expectedUserId, serverData.prefs?.customization)
 
         // 서버 데이터를 Room 엔티티로 변환
         val memos = serverData.memo.map { p ->

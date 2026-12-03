@@ -1,5 +1,15 @@
 ### 기존 DB를 유지하면서 서버 실행
 
+완성된 여우·적용 테마 동기화에는 `npm run migrate:customization`으로 확인한 후 `npm run migrate:customization -- --apply --database=<설정된_DB_이름>`을 실행합니다. `user_customization`, `completed_foxes` 두 테이블만 추가하며, 기존 DB 초기화 스크립트는 실행하지 않습니다. 테이블 추가 후 Node 서버와 Android 앱을 갱신합니다.
+
+`/api/customization`은 로그인한 계정의 완성된 여우와 `selectedThemeId`, `selectedFoxId`를 반환합니다. `POST /bootstrap`은 기존 기기 데이터를 계정당 최초 한 번 이전하고, `POST /foxes`는 성공한 재료 소비 `requestId`로 완성된 여우를 저장합니다. 같은 요청의 재전송은 같은 여우 ID를 반환합니다. `DELETE /foxes/:foxId`는 선택된 여우 삭제 시 기본 여우로 되돌리고, `PATCH /selection`은 보유한 테마와 완성된 여우만 적용합니다. 로그인·동기화 응답의 `prefs.customization`에 같은 데이터가 포함됩니다.
+
+Android의 `FoxPrefs`와 `ThemePrefs`는 서버 응답의 로컬 캐시입니다. 첫 이전 전에는 삭제하지 않으며, 로그인 초기화가 이전/복원을 완료한 다음 화면을 엽니다. 조합 중인 재료 선택은 `AlchemySelectionManager`의 임시 상태이고, 미확인 조합 요청은 `pending_alchemy`에 남아 재시도됩니다. 미리보기 파일 경로나 Android 리소스 번호 대신 기본 이미지 이름·재료·좌표를 저장하므로 다른 기기에서도 여우를 다시 그릴 수 있습니다.
+
+비회원 상점은 앱에 포함된 상품 목록과 이 기기의 비회원 포인트를 사용합니다. 테마·여우 재료·스티커 구매 및 사용 내역은 `guest` 저장소에 유지하며 로그인 계정으로 이전하지 않습니다. 비회원 구매·조합 기록은 중단 후에도 같은 결과로 복구됩니다. AI 합치기 이용권과 Google Play 결제는 로그인 계정이 필요합니다. 검증: Android 프로젝트에서 `gradlew -I gradle/guest-shop-tests.init.gradle :app:testDebugUnitTest :app:assembleDebug --offline`.
+
+검증: `npm run test:customization`, `node scripts/verify-customization.js --database=<DB_이름>`. 실제 DB 검증은 임시 계정을 포함해 모든 테스트 데이터를 롤백합니다. Android: `gradlew -I gradle/customization-tests.init.gradle :app:testDebugUnitTest :app:assembleDebug --offline`.
+
 `npm install` 후 `npm start`로 현재 코드의 서버를 실행합니다. 코드 갱신 후에는 실행 중인 Node 서버를 종료하고 다시 시작해야 새 API가 반영됩니다.
 
 기존 DB에 상점·지갑·미션·여우구슬 테이블이 없다면 `npm run migrate:economy`로 추가할 테이블과 기본 데이터 목록을 먼저 확인합니다. 이 명령은 기본적으로 DB를 변경하지 않습니다. 대상 DB의 변경 승인을 받은 뒤 `npm run migrate:economy -- --apply --database=<설정된_DB_이름>`으로 한 번 적용합니다. 기존 데이터와 이미 설정된 상품 가격은 유지합니다. 서버 시작 시 이 마이그레이션을 자동 실행하지 않습니다.
