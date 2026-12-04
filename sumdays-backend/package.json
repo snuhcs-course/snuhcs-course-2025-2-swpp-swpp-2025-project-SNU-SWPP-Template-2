@@ -1,0 +1,41 @@
+{
+  "name": "sumdays-backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "app.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "jest",
+    "test:stickers": "jest --config jest.stickers.config.js --runInBand",
+    "migrate:stickers": "node db/stickerSchema.js",
+    "migrate:customization": "node db/customizationSchema.js",
+    "test:customization": "jest --config jest.customization.config.js --runInBand",
+    "migrate:economy": "node db/economySchema.js",
+    "migrate:sticker-products": "node db/economySchema.js --stickers-only",
+    "test:migrations": "node --test tests/economySchema.test.cjs",
+    "start:local": "node server.local.js",
+    "db:init:local": "node db/initLocalDB.js",
+    "test:merge:local": "node scripts/verify-merge-local.js",
+    "test:economy:local": "node scripts/verify-economy-local.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.12.2",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "google-auth-library": "^10.9.1",
+    "jsonwebtoken": "^9.0.2",
+    "light-audio-converter": "^1.0.6",
+    "moment-timezone": "^0.6.2",
+    "multer": "^2.1.1",
+    "mysql2": "^3.15.2"
+  },
+  "devDependencies": {
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
+  }
+}
